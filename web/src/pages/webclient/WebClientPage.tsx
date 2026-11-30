@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, FolderOpen, Loader2, ShieldAlert, SlidersHorizontal, SquareTerminal } from "lucide-react";
@@ -31,7 +32,7 @@ type Mode = "files" | "terminal";
 function wsUrl(configured: string, path: string): string {
   if (configured) return configured;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.host}${path}`;
+  return `${proto}//${window.location.host}${panelPath(path)}`;
 }
 
 function safeDecode(b64: string | null | undefined): Uint8Array | undefined {

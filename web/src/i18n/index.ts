@@ -19,13 +19,13 @@ export function initI18n() {
     .use(initReactI18next)
     .init({
       resources,
-      fallbackLng: "en",
+      fallbackLng: "pt",
       supportedLngs: [...SUPPORTED_LANGUAGES],
       nonExplicitSupportedLngs: true,
       load: "languageOnly",
       interpolation: { escapeValue: false },
       detection: {
-        order: ["localStorage", "navigator"],
+        order: ["localStorage"],
         lookupLocalStorage: "rdpanel-lang",
         caches: ["localStorage"],
       },

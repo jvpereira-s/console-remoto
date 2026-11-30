@@ -1,3 +1,4 @@
+import { basePath } from "@/lib/base-path";
 // Public share page (/s/<token>): served by the backend from web/share.html
 // with its assets under /s/assets/, outside the signed-in panel.
 import "@/index.css";
@@ -29,7 +30,7 @@ async function start() {
     <StrictMode>
       <ThemeProvider>
         <TooltipProvider delayDuration={300}>
-          <SharePage token={tokenFromLocation(window.location.pathname, window.location.search)} />
+          <SharePage token={tokenFromLocation(window.location.pathname.slice(basePath().length), window.location.search)} />
           <Toaster richColors closeButton />
         </TooltipProvider>
       </ThemeProvider>

@@ -67,6 +67,7 @@ export default defineConfig(({ mode }) => {
   // `--mode mock` (npm run dev:mock / build:mock) or VITE_MOCK=1 enables the MSW mock API.
   const mock = mode === "mock" || process.env.VITE_MOCK === "1";
   return {
+    base: "./",
     plugins: [react(), sharePage(), ...(mock ? [mockServiceWorker()] : [keepGitkeep()])],
     define: mock ? { "import.meta.env.VITE_MOCK": JSON.stringify("1") } : {},
     resolve: {

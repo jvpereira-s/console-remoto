@@ -158,8 +158,9 @@ func (a *App) Handler() http.Handler {
 	// preconfigured client, no session), see docs/share-links.md.
 	adminapi.RegisterSharePublic(r, shareDeps, a.WebFS)
 
-	r.Handle("/*", a.SPA)
-	return r
+	prefix := web.BasePath(cfg.PublicURL)
+	r.Handle("/*", a.SPA.WithBasePath(prefix))
+	return web.PrefixResponses(r, prefix)
 }
 
 func (a *App) webWSProxy(targetAddr string) http.Handler {

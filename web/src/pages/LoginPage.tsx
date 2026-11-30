@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
@@ -167,9 +168,9 @@ export function LoginPage() {
         <Card className="w-full max-w-sm shadow-sm">
           <CardHeader className="items-center text-center">
             {branding.data?.logo_url ? (
-              <img src={branding.data.logo_url} alt="" className="mb-2 h-10 w-10 rounded object-contain" />
+              <img src={panelPath(branding.data.logo_url)} alt="" className="mb-2 h-10 w-10 rounded object-contain" />
             ) : (
-              <img src="/favicon.svg" alt="" className="mb-2 h-10 w-10" />
+              <img src={panelPath("/central-logo.png")} alt="" className="mb-2 h-10 w-10" />
             )}
             <CardTitle className="text-xl">{headTitle}</CardTitle>
             <CardDescription>{headDesc}</CardDescription>

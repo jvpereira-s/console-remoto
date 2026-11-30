@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 /**
  * Standalone Swagger UI page served by the backend at /api/v1/docs
  * (web/api-docs.html, a separate Vite entry: nothing here lands in the SPA bundle).
@@ -89,13 +90,13 @@ export async function mountApiDocs(SwaggerUI: SwaggerUIFactory, doc: Document = 
   if (hint) hint.textContent = s.pageHint;
 
   // Make sure the CSRF cookie exists before the first "Try it out" (signed-in users).
-  if (!readCookie("rdpanel_csrf")) void fetch("admin/auth/csrf", { credentials: "same-origin" }).catch(() => undefined);
+  if (!readCookie("rdpanel_csrf")) void fetch(panelPath("/api/v1/admin/auth/csrf"), { credentials: "same-origin" }).catch(() => undefined);
 
   const root = doc.getElementById("apidocs-root");
   // Relative: /api/v1/docs → /api/v1/openapi.json, whatever host serves it.
   let spec: Spec;
   try {
-    const res = await fetch("openapi.json", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const res = await fetch(panelPath("/api/v1/openapi.json"), { credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(String(res.status));
     spec = (await res.json()) as Spec;
   } catch {

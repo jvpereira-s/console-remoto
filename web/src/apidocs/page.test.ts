@@ -10,6 +10,7 @@ const sources = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!/src/apidocs/*
 
 afterEach(() => {
   document.body.innerHTML = "";
+  document.querySelector("base")?.remove();
   localStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -25,10 +26,11 @@ describe("api docs page", () => {
 
   it("mounts Swagger UI with the fetched spec and the panel chrome", async () => {
     document.body.innerHTML = `<a id="apidocs-back" href="/"></a><strong id="apidocs-title"></strong><span id="apidocs-hint"></span><main id="apidocs-root"></main>`;
+    document.head.insertAdjacentHTML("afterbegin", '<base href="/acesso-remoto/">');
     localStorage.setItem("rdpanel-lang", "ru");
     localStorage.setItem("rdpanel-theme", "dark");
     const spec = { openapi: "3.1.0", components: { parameters: { CsrfHeader: { name: "X-CSRF-Token", in: "header", required: true } } } };
-    const fetchMock = vi.fn((url: string) => Promise.resolve(new Response(url === "openapi.json" ? JSON.stringify(spec) : "{}")));
+    const fetchMock = vi.fn((url: string) => Promise.resolve(new Response(url === "/acesso-remoto/api/v1/openapi.json" ? JSON.stringify(spec) : "{}")));
     vi.stubGlobal("fetch", fetchMock);
     const ui = vi.fn(() => ({}));
 
@@ -43,7 +45,7 @@ describe("api docs page", () => {
     expect(document.getElementById("apidocs-title")?.textContent).toBe("Документация API");
     expect(document.documentElement.lang).toBe("ru");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith("admin/auth/csrf", { credentials: "same-origin" });
+    expect(fetchMock).toHaveBeenCalledWith("/acesso-remoto/api/v1/admin/auth/csrf", { credentials: "same-origin" });
   });
 
   it("shows an error instead of Swagger UI when the spec cannot be loaded", async () => {

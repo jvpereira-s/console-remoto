@@ -33,6 +33,7 @@ import (
 	"github.com/bropines/rdpanel/internal/crypto"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/web"
 )
 
 const (
@@ -195,7 +196,7 @@ func (h *sharePublic) page(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
-	_, _ = w.Write(html)
+	_, _ = w.Write(web.BaseHTML(html, web.BasePath(h.d.Config.PublicURL)))
 }
 
 // pageHTML is web/share.html with its absolute /assets/ and favicon URLs moved

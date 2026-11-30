@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BookOpen, Info, LogOut, Menu, ShieldCheck, X } from "lucide-react";
@@ -91,9 +92,9 @@ function Brand() {
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold">
       {data?.logo_url ? (
-        <img src={data.logo_url} alt="" className="h-6 w-6 rounded object-contain" />
+        <img src={panelPath(data.logo_url)} alt="" className="h-6 w-6 rounded object-contain" />
       ) : (
-        <img src="/favicon.svg" alt="" className="h-6 w-6 shrink-0" />
+        <img src={panelPath("/central-logo.png")} alt="" className="h-6 w-6 shrink-0" />
       )}
       <span className="truncate">{data?.title || t("app.title")}</span>
     </Link>

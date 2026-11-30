@@ -54,7 +54,8 @@ export function relayUrlOf(s: Pick<OtherServer, "idUrl" | "relayUrl">): string {
   if (s.relayUrl) return s.relayUrl;
   try {
     const u = new URL(s.idUrl);
-    return `${u.protocol}//${u.host}/ws/relay`;
+    u.pathname = u.pathname.replace(/\/ws\/id\/?$/, "/ws/relay");
+    return u.toString();
   } catch {
     return s.idUrl.replace(/\/ws\/id\/?$/, "/ws/relay");
   }
@@ -68,6 +69,7 @@ export function relayUrlOf(s: Pick<OtherServer, "idUrl" | "relayUrl">): string {
 export function idUrlFromInput(input: string): string {
   const v = input.trim();
   if (/^wss?:\/\//i.test(v)) return v;
+
   const host = v.replace(/^https?:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
   return host ? `wss://${host}/ws/id` : "";
 }

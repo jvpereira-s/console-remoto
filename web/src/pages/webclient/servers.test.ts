@@ -6,6 +6,9 @@ function encode(obj: object): string {
 }
 
 describe("web client servers", () => {
+  it("preserves a proxy prefix when deriving the relay endpoint", () => {
+    expect(relayUrlOf({ idUrl: "wss://central.example/acesso-remoto/ws/id", relayUrl: "" })).toBe("wss://central.example/acesso-remoto/ws/relay");
+  });
   it("decodes RustDesk config strings", () => {
     const s = encode({ host: "rd.example.com", relay: "rd.example.com:21117", key: "MEbIUN8NZFq0Vu80BjNNIGDbQKdXxcg8QTbo69qrH+A=", api: "https://rd.example.com" });
     expect(decodeConfigString(s)).toEqual({

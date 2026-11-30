@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 /**
  * Server share links (api/openapi.yaml, tag `share`): admin endpoints under
  * /api/v1/admin/share-links and the public page data at /s/{token}/info.
@@ -22,7 +23,7 @@ export const shareLinksApi = {
 };
 
 /** Public base path of the share pages (served outside /api, no session). */
-export const SHARE_BASE = "/s";
+export const SHARE_BASE = panelPath("/s");
 
 export type ShareInfoResult =
   | { kind: "ok"; info: SharePublicInfo }

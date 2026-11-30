@@ -1,3 +1,4 @@
+import { panelPath } from "@/lib/base-path";
 /**
  * /auth/* endpoints (api/openapi.yaml, tag `auth`).
  *
@@ -93,7 +94,7 @@ export const auth = authApi();
 
 /** Leaves the SPA for an IdP URL (separate function so tests can stub it). */
 export function navigateExternal(url: string) {
-  window.location.assign(url);
+  window.location.assign(panelPath(url));
 }
 
 export const meQueryKey = ["auth", "me"] as const;

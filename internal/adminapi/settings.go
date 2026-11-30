@@ -25,7 +25,7 @@ import (
 )
 
 // DefaultBrandingTitle is the panel title when none is configured.
-const DefaultBrandingTitle = "RD Panel"
+const DefaultBrandingTitle = "Central de Acesso Remoto"
 
 // LogoPath is the public URL of the branding logo (relative to the site root).
 const LogoPath = "/api/v1/admin/branding/logo"
@@ -420,7 +420,7 @@ func (a *resources) branding(ctx context.Context) (brandingDTO, error) {
 	if err != nil {
 		return brandingDTO{}, err
 	}
-	if strings.TrimSpace(title) == "" {
+	if strings.TrimSpace(title) == "" || title == "RD Panel" || title == "Acesso Remoto" {
 		title = DefaultBrandingTitle
 	}
 	welcome, err := store.GetOr(ctx, st, store.SettingBrandingWelcome, "")

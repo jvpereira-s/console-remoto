@@ -1,9 +1,10 @@
+import { panelPath } from "@/lib/base-path";
 import type { components, operations } from "@/api/schema";
 
 /** Panel API base path (see api/openapi.yaml `servers`). */
-export const API_BASE = "/api/v1/admin";
+export const API_BASE = panelPath("/api/v1/admin");
 /** SSE endpoint (outside the admin base path). */
-export const EVENTS_URL = "/api/v1/events";
+export const EVENTS_URL = panelPath("/api/v1/events");
 /** CSRF double-submit cookie set by the server (readable by JS by design). */
 export const CSRF_COOKIE = "rdpanel_csrf";
 /** Header that must echo the CSRF cookie on every non-GET request. */

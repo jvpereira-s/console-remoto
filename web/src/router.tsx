@@ -1,3 +1,4 @@
+import { basePath } from "@/lib/base-path";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -137,6 +138,7 @@ const routeTree = rootRoute.addChildren([
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
   return createRouter({
     routeTree,
+    basepath: basePath() || "/",
     context: { queryClient },
     ...(history ? { history } : {}),
     defaultPreload: "intent",

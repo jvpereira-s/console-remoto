@@ -21,6 +21,7 @@ import (
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/events"
 	"github.com/bropines/rdpanel/internal/httpx"
+	"github.com/bropines/rdpanel/internal/web"
 )
 
 // API docs routes (under /api: the operator's reverse proxy decides where they
@@ -72,7 +73,7 @@ type apiDocs struct {
 func newAPIDocs(cfg *config.Config, auth events.Authenticator, webFS fs.FS) *apiDocs {
 	d := &apiDocs{mode: cfg.APIDocs, auth: auth, webFS: webFS}
 	if u, err := url.Parse(cfg.AdminURL); err == nil && u.Scheme != "" && u.Host != "" {
-		d.adminOrigin, d.adminHost = u.Scheme+"://"+u.Host, u.Host
+		d.adminOrigin, d.adminHost = strings.TrimRight(cfg.AdminURL, "/"), u.Host
 	}
 	return d
 }
@@ -148,7 +149,7 @@ func (d *apiDocs) page(w http.ResponseWriter, r *http.Request) {
 	html = bytes.ReplaceAll(html, []byte(`"/assets/`), []byte(`"`+apiDocsAssetsPath))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(html)
+	_, _ = w.Write(web.BaseHTML(html, web.BasePath(d.adminOrigin)))
 }
 
 // asset serves hashed build assets (no auth: static library code and styles).
