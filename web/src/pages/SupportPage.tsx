@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
 import { useDebounced } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 import { openWebClient, webClientHome } from "@/pages/webclient/connectIntent";
 
 export const SUPPORT_PAGE_SIZE = 25;
@@ -39,6 +40,10 @@ export function SupportPage() {
     placeholderData: keepPreviousData,
   });
   const data = list.data;
+  // keepPreviousData keeps the old page on screen while a new filter/page loads (no
+  // skeleton flash); it is only shown dimmed and inert so nobody connects or pages
+  // from a list that no longer matches the filters.
+  const stale = list.isPlaceholderData;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const filtered = search !== "" || group !== "" || online !== "all";
   const typeId = (
@@ -117,7 +122,11 @@ export function SupportPage() {
               action={typeId}
             />
           ) : (
-            <ul className="divide-y" aria-label={t("nav.support")}>
+            <ul
+              className={cn("divide-y transition-opacity", stale && "opacity-60")}
+              aria-label={t("nav.support")}
+              aria-busy={stale}
+            >
               {data.items.map((d) => {
                 const name = d.alias || d.hostname || d.rustdesk_id;
                 return (
@@ -135,6 +144,7 @@ export function SupportPage() {
                       size="sm"
                       variant={d.online ? "default" : "outline"}
                       aria-label={t("support.connectTo", { name })}
+                      disabled={stale}
                       onClick={() => openWebClient(d.rustdesk_id)}
                     >
                       <Cast />
@@ -151,11 +161,11 @@ export function SupportPage() {
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>{t("support.pageInfo", { page: data.page, pages, total: data.total })}</span>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button variant="outline" size="sm" disabled={stale || page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <ChevronLeft />
               {t("support.prev")}
             </Button>
-            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+            <Button variant="outline" size="sm" disabled={stale || page >= pages} onClick={() => setPage((p) => p + 1)}>
               {t("support.next")}
               <ChevronRight />
             </Button>
