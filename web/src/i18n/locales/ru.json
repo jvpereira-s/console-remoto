@@ -1,4 +1,10 @@
 {
+  "central": {
+    "navigation": "Центр поддержки",
+    "tickets": "Заявки",
+    "application": "Скачать и установить приложение",
+    "management": "Удалённое управление · Администрирование"
+  },
   "app": {
     "title": "Central de Acesso Remoto",
     "skipToContent": "Перейти к содержимому"

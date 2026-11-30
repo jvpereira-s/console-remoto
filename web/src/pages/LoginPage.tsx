@@ -11,6 +11,7 @@ import { z } from "zod";
 import { auth, meQueryKey, navigateExternal, type AuthProvider, type Me, type MfaMethod } from "@/api/auth";
 import { dashboardApi } from "@/api/system";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { CentralNavigation } from "@/components/layout/CentralNavigation";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -160,6 +161,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/40">
+      <div className="px-4 pt-4"><CentralNavigation /></div>
       <div className="flex justify-end gap-1 p-4">
         <LanguageSwitcher />
         <ThemeToggle />

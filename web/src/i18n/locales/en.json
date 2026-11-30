@@ -1,4 +1,10 @@
 {
+  "central": {
+    "navigation": "Support center",
+    "tickets": "Tickets",
+    "application": "Download and install application",
+    "management": "Remote management · Administration"
+  },
   "app": {
     "title": "Central de Acesso Remoto",
     "skipToContent": "Skip to content"

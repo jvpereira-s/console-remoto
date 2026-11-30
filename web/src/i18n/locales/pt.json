@@ -1,4 +1,10 @@
 {
+  "central": {
+    "navigation": "Central de Suporte",
+    "tickets": "Chamados",
+    "application": "Baixar e instalar aplicativo",
+    "management": "Gestão remota · Administração"
+  },
   "app": {
     "title": "Central de Acesso Remoto",
     "skipToContent": "Pular para o conteúdo"

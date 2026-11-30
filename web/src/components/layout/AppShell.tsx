@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { auth } from "@/api/auth";
 import { aboutQuery, dashboardApi } from "@/api/system";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { CentralNavigation } from "@/components/layout/CentralNavigation";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -248,6 +249,7 @@ export function AppShell() {
             </div>
           </header>
           <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 p-3 md:p-6">
+            <CentralNavigation />
             <Outlet />
           </main>
         </div>
