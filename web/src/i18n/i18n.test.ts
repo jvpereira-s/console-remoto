@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import en from "@/i18n/locales/en.json";
+import pt from "@/i18n/locales/pt.json";
 import ru from "@/i18n/locales/ru.json";
 
 type Tree = { [k: string]: string | Tree };
@@ -23,21 +24,28 @@ describe("locales", () => {
     expect(baseKeys(ru as Tree)).toEqual(baseKeys(en as Tree));
   });
 
+  it("pt has exactly the same keys as en (modulo plural forms)", () => {
+    expect(baseKeys(pt as Tree)).toEqual(baseKeys(en as Tree));
+  });
+
   it("plural keys have every form the language needs", () => {
     const enKeys = keys(en as Tree);
     const ruKeys = new Set(keys(ru as Tree));
+    const ptKeys = new Set(keys(pt as Tree));
     const plurals = [...new Set(enKeys.filter((k) => PLURAL.test(k)).map((k) => k.replace(PLURAL, "")))];
     expect(plurals.length).toBeGreaterThan(0);
     for (const base of plurals) {
       expect(enKeys).toContain(`${base}_one`);
       expect(enKeys).toContain(`${base}_other`);
       for (const form of ["one", "few", "many", "other"]) expect(ruKeys.has(`${base}_${form}`), `${base}_${form}`).toBe(true);
+      for (const form of ["one", "other"]) expect(ptKeys.has(`${base}_${form}`), `pt ${base}_${form}`).toBe(true);
     }
   });
 
   it("has no empty strings and keeps interpolation variables", () => {
     expect(JSON.stringify(en)).not.toContain('""');
     expect(JSON.stringify(ru)).not.toContain('""');
+    expect(JSON.stringify(pt)).not.toContain('""');
     const vars = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
     const flat = (t: Tree, p = ""): Record<string, string> =>
       Object.entries(t).reduce<Record<string, string>>((acc, [k, v]) => {
@@ -46,8 +54,9 @@ describe("locales", () => {
         return acc;
       }, {});
     const e = flat(en as Tree);
-    const r = flat(ru as Tree);
-    for (const [k, v] of Object.entries(r)) {
+    const r = { ...flat(ru as Tree), ...Object.fromEntries(Object.entries(flat(pt as Tree)).map(([k, v]) => [`pt:${k}`, v])) };
+    for (const [key, v] of Object.entries(r)) {
+      const k = key.replace(/^pt:/, "");
       const enValue = e[k] ?? e[k.replace(PLURAL, "_other")];
       if (enValue === undefined) continue;
       expect(vars(v), k).toEqual(vars(enValue));

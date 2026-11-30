@@ -4,15 +4,26 @@ import { ArrowLeft, FolderOpen, Loader2, ShieldAlert, SlidersHorizontal, SquareT
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeBase64, encodeBase64, isWebCodecsAvailable, RDWEB_VERSION, type ServerConfig } from "rdweb";
-import { ConnectionSettingsDialog, RemoteDesktop, RDPANEL_STORAGE_KEY, loadRecent, migrateStorage, type RemoteDesktopCredentials, type ShellStore } from "rdweb/react";
+import { ConnectionSettingsDialog, RemoteDesktop, RDPANEL_STORAGE_KEY, loadRecent, migrateStorage, type RemoteDesktopCredentials, type ShellStore, type DeepPartial, type Messages } from "rdweb/react";
 
 import { webClientApi, type WebClientConfig, type WebClientCredentials } from "@/api/system";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { takeConnectIntent } from "./connectIntent";
+import { rdwebPt } from "./rdweb-pt";
 import { ServerPicker } from "./ServerPicker";
 import { loadSelectedServer, relayUrlOf, saveSelectedServer, type OtherServer } from "./servers";
+
+/** rdweb só traz en e ru; o português vai como `messages` sobre o inglês. */
+function rdwebLang(lang: string): "en" | "ru" {
+  return lang.startsWith("ru") ? "ru" : "en";
+}
+
+function rdwebMessages(lang: string, over: DeepPartial<Messages> = {}): DeepPartial<Messages> {
+  if (!lang.startsWith("pt")) return over;
+  return { ...rdwebPt, ...over, toolbar: { ...rdwebPt.toolbar, ...over.toolbar } };
+}
 
 type Search = { id?: string; mode?: Mode };
 type Mode = "files" | "terminal";
@@ -212,10 +223,13 @@ function Session({
       peerId={peerId}
       server={server}
       shellStore={shellStore}
-      lang={i18n.language.startsWith("ru") ? "ru" : "en"}
+      lang={rdwebLang(i18n.language)}
       mode={mode}
       storageKey={RDPANEL_STORAGE_KEY}
-      messages={{ toolbar: { back: t("webclient.toolbar.back") }, rememberAccountFailed: t("webclient.rememberAccountFailed") }}
+      messages={rdwebMessages(i18n.language, {
+        toolbar: { back: t("webclient.toolbar.back") },
+        rememberAccountFailed: t("webclient.rememberAccountFailed"),
+      })}
       rememberLabel={own ? t("webclient.rememberPassword") : undefined}
       rememberHint={own ? t("webclient.rememberHint") : undefined}
       credentials={creds}
@@ -315,7 +329,8 @@ function ConnectForm({
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
           storageKey={RDPANEL_STORAGE_KEY}
-          lang={i18n.language.startsWith("ru") ? "ru" : "en"}
+          lang={rdwebLang(i18n.language)}
+          messages={rdwebMessages(i18n.language)}
         />
         {(adminServers.length > 0 || allowCustom) && (
           <ServerPicker

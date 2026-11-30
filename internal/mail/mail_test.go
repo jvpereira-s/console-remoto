@@ -86,7 +86,7 @@ func TestSendErrors(t *testing.T) {
 }
 
 func TestRenderTemplates(t *testing.T) {
-	for _, loc := range []string{"en", "ru", "de", ""} {
+	for _, loc := range []string{"en", "ru", "pt", "de", ""} {
 		for _, k := range []mail.Kind{mail.KindTest, mail.KindVerifyEmail, mail.KindLoginCode, mail.KindPasswordReset} {
 			m, err := mail.Render(k, loc, mail.Data{Title: "T<x>", Username: "u", Code: "000111", Link: "https://p.example/reset-password?token=a&b", Minutes: 30})
 			if err != nil {
@@ -100,7 +100,10 @@ func TestRenderTemplates(t *testing.T) {
 			}
 		}
 	}
-	if mail.NormalizeLocale("ru-RU") != "ru" || mail.NormalizeLocale("fr") != "" {
+	if mail.NormalizeLocale("ru-RU") != "ru" || mail.NormalizeLocale("pt-BR") != "pt" || mail.NormalizeLocale("fr") != "" {
 		t.Error("NormalizeLocale")
+	}
+	if m, _ := mail.Render(mail.KindLoginCode, "pt-BR", mail.Data{Title: "T", Code: "123456", Minutes: 10}); !strings.Contains(m.Subject, "código de entrada") {
+		t.Errorf("pt subject: %q", m.Subject)
 	}
 }

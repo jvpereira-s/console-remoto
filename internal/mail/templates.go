@@ -23,6 +23,7 @@ const (
 const (
 	LocaleEN      = "en"
 	LocaleRU      = "ru"
+	LocalePT      = "pt"
 	DefaultLocale = LocaleEN
 )
 
@@ -34,7 +35,7 @@ func NormalizeLocale(s string) string {
 		s = s[:i]
 	}
 	switch s {
-	case LocaleEN, LocaleRU:
+	case LocaleEN, LocaleRU, LocalePT:
 		return s
 	}
 	return ""
@@ -112,6 +113,32 @@ var templates = map[string]map[Kind]tmpl{
 			"{{link .Link}}",
 			"Ссылка одноразовая и действует {{.Minutes}} минут. После сброса все сеансы будут завершены.",
 			"Если вы не запрашивали сброс, проигнорируйте письмо: пароль останется прежним.",
+		}},
+	},
+	LocalePT: {
+		KindTest: {"E-mail de teste de {{.Title}}", []string{
+			"Esta é uma mensagem de teste de {{.Title}}.",
+			"Se você a recebeu, o envio de e-mail está configurado corretamente.",
+		}},
+		KindVerifyEmail: {"{{.Code}} é o seu código de verificação de {{.Title}}", []string{
+			"Olá, {{.Username}},",
+			"Use este código para verificar o seu endereço de e-mail:",
+			"{{code .Code}}",
+			"O código vale por {{.Minutes}} minutos. Se você não o pediu, ignore esta mensagem.",
+		}},
+		KindLoginCode: {"{{.Code}} é o seu código de entrada em {{.Title}}", []string{
+			"Olá, {{.Username}},",
+			"Seu código de entrada:",
+			"{{code .Code}}",
+			"O código vale por {{.Minutes}} minutos.{{if .IP}} Pedido a partir de {{.IP}}.{{end}}",
+			"Se não foi você, troque a sua senha: alguém a conhece.",
+		}},
+		KindPasswordReset: {"Redefina a sua senha de {{.Title}}", []string{
+			"Olá, {{.Username}},",
+			"Alguém (esperamos que você) pediu para redefinir a senha da sua conta{{if .IP}} a partir de {{.IP}}{{end}}. Abra este link para escolher uma nova senha:",
+			"{{link .Link}}",
+			"O link funciona uma vez e vale por {{.Minutes}} minutos. Todas as sessões serão encerradas depois da redefinição.",
+			"Se você não pediu isso, ignore esta mensagem: a sua senha continua a mesma.",
 		}},
 	},
 }

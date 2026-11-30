@@ -59,18 +59,21 @@ type resultPageData struct {
 	OK                              bool
 }
 
-// prefersRussian reports whether the browser lists Russian before English.
-func prefersRussian(r *http.Request) bool {
+// pageLang picks the page language from Accept-Language: the first of
+// ru, pt or en the browser lists (default en).
+func pageLang(r *http.Request) string {
 	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
 		tag := strings.ToLower(strings.TrimSpace(strings.SplitN(part, ";", 2)[0]))
 		switch {
 		case strings.HasPrefix(tag, "ru"):
-			return true
+			return "ru"
+		case strings.HasPrefix(tag, "pt"):
+			return "pt"
 		case strings.HasPrefix(tag, "en"):
-			return false
+			return "en"
 		}
 	}
-	return false
+	return "en"
 }
 
 // page renders the client-login result page. errMsg is shown verbatim
@@ -79,17 +82,25 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, status int, errMs
 	d := resultPageData{Lang: "en", OK: errMsg == "",
 		Title: "Signed in", Body: "You are signed in to RustDesk.",
 		Button: "Return to RustDesk", Hint: "You can close this tab."}
-	ru := prefersRussian(r)
-	if ru {
+	lang := pageLang(r)
+	switch lang {
+	case "ru":
 		d = resultPageData{Lang: "ru", OK: errMsg == "",
 			Title: "Вход выполнен", Body: "Вы вошли в RustDesk.",
 			Button: "Вернуться в RustDesk", Hint: "Эту вкладку можно закрыть."}
+	case "pt":
+		d = resultPageData{Lang: "pt", OK: errMsg == "",
+			Title: "Entrada concluída", Body: "Você entrou no app de acesso remoto.",
+			Button: "Voltar ao app", Hint: "Você pode fechar esta aba."}
 	}
 	if errMsg != "" {
 		d.Body = errMsg
-		if ru {
+		switch lang {
+		case "ru":
 			d.Title, d.Hint = "Не удалось войти", "Вернитесь в RustDesk и попробуйте ещё раз."
-		} else {
+		case "pt":
+			d.Title, d.Hint = "Não foi possível entrar", "Volte ao app e tente de novo."
+		default:
 			d.Title, d.Hint = "Sign-in failed", "Go back to RustDesk and try again."
 		}
 	}
@@ -188,7 +199,14 @@ func (s *Service) confirmPage(w http.ResponseWriter, r *http.Request, status int
 		AccountLabel: "Account", DeviceLabel: "Device", IDLabel: "RustDesk ID",
 		CodeLabel: "Code from your authenticator app", Approve: "Sign in", Cancel: "Cancel",
 		Hint: fmt.Sprintf("If you did not start this, cancel. This request expires in %d min.", mins)}
-	if prefersRussian(r) {
+	switch pageLang(r) {
+	case "pt":
+		d = confirmPageData{Lang: "pt", Title: "Entrar no app de acesso remoto?",
+			Intro:        "Um app de acesso remoto pediu para entrar com a sua conta. Continue só se foi você quem começou esta entrada neste dispositivo.",
+			AccountLabel: "Conta", DeviceLabel: "Dispositivo", IDLabel: "ID",
+			CodeLabel: "Código do app autenticador", Approve: "Entrar", Cancel: "Cancelar",
+			Hint: fmt.Sprintf("Se não foi você, cancele. Este pedido expira em %d min.", mins)}
+	case "ru":
 		d = confirmPageData{Lang: "ru", Title: "Войти в RustDesk?",
 			Intro:        "Клиент RustDesk просит войти под вашим аккаунтом. Продолжайте, только если вы сами начали вход на этом устройстве.",
 			AccountLabel: "Аккаунт", DeviceLabel: "Устройство", IDLabel: "RustDesk ID",

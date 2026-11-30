@@ -20,6 +20,10 @@ func TestResultPage(t *testing.T) {
 			[]string{`lang="en"`, "Signed in", `href="rustdesk://"`, "Return to RustDesk"}, []string{"<script"}},
 		{"success ru", "ru-RU,ru;q=0.9,en;q=0.8", "", 200,
 			[]string{`lang="ru"`, "Вход выполнен", "Вернуться в RustDesk"}, nil},
+		{"success pt", "pt-BR,pt;q=0.9,en;q=0.8", "", 200,
+			[]string{`lang="pt"`, "Entrada concluída", "Voltar ao app"}, nil},
+		{"failure pt", "pt-BR", "x", 400,
+			[]string{`lang="pt"`, "Não foi possível entrar"}, nil},
 		{"failure escapes message", "en", `<img src=x onerror=alert(1)>`, 400,
 			[]string{"Sign-in failed", "&lt;img src=x onerror=alert(1)&gt;"}, []string{"<img"}},
 	}
