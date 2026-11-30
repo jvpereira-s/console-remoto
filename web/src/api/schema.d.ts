@@ -1236,6 +1236,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/support/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read-only list of the devices the caller may connect to ("Attend computers").
+         * @description Admins see every device. Other users see only devices their connection
+         *     rules allow explicitly (`allow`) or that they own or share through a
+         *     "shared" user group (`owner`). When no rule is enabled at all, a user
+         *     still sees only owned/shared devices: the global inventory is never
+         *     listed. Authorization is applied before the search, the `online` and
+         *     `device_group` filters, the totals, the `groups` options and the
+         *     paging, so nothing about other devices is revealed. Order: online
+         *     first, then name (alias, else hostname), RustDesk ID. `q` matches the
+         *     RustDesk ID, alias or hostname only.
+         */
+        get: operations["listSupportDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -4036,6 +4064,28 @@ export interface components {
         };
         DevicePage: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["Device"][];
+        };
+        /** @description Minimal device view for technicians (no IP, note, owner, passwords or audit data). */
+        SupportDevice: {
+            rustdesk_id: string;
+            alias: string;
+            hostname: string;
+            device_group: components["schemas"]["GroupRef"] | null;
+            online: boolean;
+        };
+        SupportGroup: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Reachable devices in this group. */
+            count: number;
+        };
+        SupportDevicePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["SupportDevice"][];
+            /** @description Groups of all reachable devices (ignores q, online and device_group). */
+            groups: components["schemas"]["SupportGroup"][];
+            /** @description Reachable devices without a group. */
+            ungrouped: number;
         };
         DeviceDetail: components["schemas"]["Device"] & {
             /** @description Last 10 connections to this device. */
@@ -7463,6 +7513,37 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listSupportDevices: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. */
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                /** @description Case-insensitive substring search. */
+                q?: components["parameters"]["Q"];
+                online?: components["parameters"]["DeviceOnline"];
+                /** @description Device group id or `none`. */
+                device_group?: components["parameters"]["DeviceGroupFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of reachable devices plus the group filter options. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDevicePage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     listUsers: {

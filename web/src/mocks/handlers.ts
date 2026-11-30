@@ -875,6 +875,30 @@ export const handlers = [
     const p = qs(request);
     return ok(paginate(sortBy(filterDevices(p, u), p.get("sort") ?? "-last_seen_at", deviceSort), p));
   }),
+  http.get(`${B}/support/devices`, ({ request }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    const p = qs(request);
+    const q = p.get("q");
+    const online = p.get("online");
+    const group = p.get("device_group");
+    const reachable = db.devices.filter((d) => deviceVisible(d, u));
+    const name = (d: db.MockDevice) => (d.alias || d.hostname || "").toLowerCase();
+    const items = reachable
+      .filter((d) => {
+        if (q && !contains(q, d.rustdesk_id, d.alias, d.hostname)) return false;
+        if (online !== null && String(d.online) !== online) return false;
+        if (group === "none" && d.device_group_id !== null) return false;
+        if (group && /^\d+$/.test(group) && d.device_group_id !== Number(group)) return false;
+        return true;
+      })
+      .sort((a, b) => Number(b.online) - Number(a.online) || name(a).localeCompare(name(b)) || a.rustdesk_id.localeCompare(b.rustdesk_id))
+      .map((d) => ({ rustdesk_id: d.rustdesk_id, alias: d.alias, hostname: d.hostname, device_group: d.device_group, online: d.online }));
+    const groups = db.deviceGroups
+      .map((g) => ({ id: g.id, name: g.name, count: reachable.filter((d) => d.device_group_id === g.id).length }))
+      .filter((g) => g.count > 0);
+    return ok({ ...paginate(items, p), groups, ungrouped: reachable.filter((d) => d.device_group_id === null).length });
+  }),
   http.get(`${B}/devices/:id`, ({ params }) => {
     const u = requireAuth();
     if (u instanceof Response) return u;

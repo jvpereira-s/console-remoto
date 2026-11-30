@@ -195,7 +195,7 @@ func TestSupportDevicesIsolation(t *testing.T) {
 		if m := support(t, cibox, fmt.Sprintf("?device_group=%d", e.cibox.ID)); num(m["total"]) != 2 {
 			t.Errorf("own group: %v", m)
 		}
-		if m := support(t, cibox, "?q=caixa 1"); !slices.Equal(ids(m, "rustdesk_id"), []string{e.devC1.RustdeskID}) {
+		if m := support(t, cibox, "?q=caixa%201"); !slices.Equal(ids(m, "rustdesk_id"), []string{e.devC1.RustdeskID}) {
 			t.Errorf("name search: %v", m)
 		}
 		if m := support(t, cibox, "?q=1112"); !slices.Equal(ids(m, "rustdesk_id"), []string{e.devC2.RustdeskID}) {
@@ -215,7 +215,7 @@ func TestSupportDevicesIsolation(t *testing.T) {
 	})
 
 	t.Run("minimal DTO", func(t *testing.T) {
-		m := support(t, central, "?q=Caixa 1")
+		m := support(t, central, "?q=Caixa%201")
 		it := items(m)
 		if len(it) != 1 {
 			t.Fatalf("items: %v", m)

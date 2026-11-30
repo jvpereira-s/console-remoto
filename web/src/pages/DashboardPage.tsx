@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Activity, BookUser, LogIn, Monitor, Plug, Server, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookUser, Headset, LogIn, Monitor, Plug, Server, Users, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -94,6 +94,19 @@ export function DashboardPage() {
         </h1>
         <p className="text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
       </div>
+
+      <Link
+        to="/support"
+        className="flex items-center gap-3 rounded-lg border bg-card p-4 shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="rounded-md bg-primary/10 p-2 text-primary">
+          <Headset className="h-5 w-5" />
+        </span>
+        <span className="flex flex-col">
+          <span className="font-medium">{t("support.dashboardTitle")}</span>
+          <span className="text-sm text-muted-foreground">{t("support.dashboardHint")}</span>
+        </span>
+      </Link>
 
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />

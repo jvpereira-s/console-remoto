@@ -5,6 +5,7 @@ import {
   Download,
   FileClock,
   KeyRound,
+  Headset,
   LayoutDashboard,
   Monitor,
   MonitorSmartphone,
@@ -36,7 +37,10 @@ export const NAV: NavSection[] = [
   {
     titleKey: "nav.overview",
     adminOnly: false,
-    items: [{ path: "/", labelKey: "nav.dashboard", icon: LayoutDashboard }],
+    items: [
+      { path: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+      { path: "/support", labelKey: "nav.support", icon: Headset },
+    ],
   },
   {
     titleKey: "nav.my",

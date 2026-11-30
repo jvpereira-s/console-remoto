@@ -9,6 +9,7 @@
     "my": "My",
     "system": "System",
     "dashboard": "Dashboard",
+    "support": "Attend computers",
     "myProfile": "Profile & security",
     "myDevices": "My devices",
     "myAddressBooks": "My address books",
@@ -1990,5 +1991,26 @@
       "verify": "Check the downloaded file",
       "linux": "The commands above check the SHA-256 against GitHub's before installing."
     }
+  },
+  "support": {
+    "description": "Computers you are allowed to connect to. Search by name or ID and click Connect.",
+    "typeId": "Type an ID",
+    "searchLabel": "Search computers",
+    "searchPlaceholder": "Name, hostname or ID…",
+    "company": "Company",
+    "allCompanies": "All companies",
+    "noCompany": "No company",
+    "status": "Status",
+    "statusAll": "All",
+    "empty": "No computers available to you yet",
+    "emptyFiltered": "No computers match these filters",
+    "emptyHint": "If the client is open on the computer and you have permission, you can still connect by typing its ID.",
+    "connect": "Connect",
+    "connectTo": "Connect to {{name}}",
+    "pageInfo": "Page {{page}} of {{pages}} · {{total}} computers",
+    "prev": "Previous",
+    "next": "Next",
+    "dashboardTitle": "Attend a computer",
+    "dashboardHint": "Open the list of computers you can access."
   }
 }

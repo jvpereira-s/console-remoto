@@ -88,6 +88,7 @@ const admin = () => adminRoute;
 const S = passthrough;
 
 const dashboardRoute = createRoute({ getParentRoute: app, path: "/", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/DashboardPage"), "DashboardPage") });
+const supportRoute = createRoute({ getParentRoute: app, path: "/support", component: lazyRouteComponent(() => import("@/pages/SupportPage"), "SupportPage") });
 const profileRoute = createRoute({ getParentRoute: app, path: "/my/profile", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/my/ProfilePage"), "ProfilePage") });
 const myDevicesRoute = createRoute({ getParentRoute: app, path: "/my/devices", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/devices/DevicesPage"), "MyDevicesPage") });
 const myBooksRoute = createRoute({ getParentRoute: app, path: "/my/address-books", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/address-books/AddressBooksPage"), "MyAddressBooksPage") });
@@ -124,6 +125,7 @@ const routeTree = rootRoute.addChildren([
   connectRoute,
   appRoute.addChildren([
     dashboardRoute,
+    supportRoute,
     profileRoute,
     myDevicesRoute,
     myBooksRoute,

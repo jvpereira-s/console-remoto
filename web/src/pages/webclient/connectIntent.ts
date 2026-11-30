@@ -1,3 +1,5 @@
+import { panelPath } from "@/lib/base-path";
+
 // A one-time "connect now" intent, so that only the panel itself starts a
 // session on arrival: a link to /connect?id=… from anywhere else (a chat, a
 // page) only fills in the ID and waits for a click. The intent is written by
@@ -29,4 +31,28 @@ export function takeConnectIntent(id: string, now = Date.now()): boolean {
   } catch {
     return false;
   }
+}
+
+export type ConnectMode = "files" | "terminal";
+
+/** Panel-relative URL of the web client for id (deployment prefix included). */
+export function webClientUrl(id: string, mode?: ConnectMode): string {
+  return panelPath(`/connect?id=${encodeURIComponent(id)}${mode ? `&mode=${mode}` : ""}`);
+}
+
+/** Panel-relative URL of the web client without an id (type one in). */
+export function webClientHome(): string {
+  return panelPath("/connect");
+}
+
+/**
+ * Opens the web client for id in a new tab with a one-time connect intent,
+ * falling back to the current tab when pop-ups are blocked. Returns the URL.
+ */
+export function openWebClient(id: string, mode?: ConnectMode): string {
+  const url = webClientUrl(id, mode);
+  markConnectIntent(id);
+  const win = window.open(url, "_blank");
+  if (!win) window.location.href = url;
+  return url;
 }

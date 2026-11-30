@@ -9,6 +9,7 @@
     "my": "Meu",
     "system": "Sistema",
     "dashboard": "Painel",
+    "support": "Atender computadores",
     "myProfile": "Perfil e segurança",
     "myDevices": "Meus dispositivos",
     "myAddressBooks": "Meus catálogos",
@@ -1990,5 +1991,26 @@
       "verify": "Conferir o arquivo baixado",
       "linux": "Os comandos acima conferem o SHA-256 com o do GitHub antes de instalar."
     }
+  },
+  "support": {
+    "description": "Computadores aos quais você tem permissão de conexão. Busque por nome ou ID e clique em Conectar.",
+    "typeId": "Digitar ID",
+    "searchLabel": "Buscar computadores",
+    "searchPlaceholder": "Nome, hostname ou ID…",
+    "company": "Empresa",
+    "allCompanies": "Todas as empresas",
+    "noCompany": "Sem empresa",
+    "status": "Status",
+    "statusAll": "Todos",
+    "empty": "Nenhum computador disponível para você ainda",
+    "emptyFiltered": "Nenhum computador com esses filtros",
+    "emptyHint": "Se o cliente estiver aberto no computador e você tiver permissão, ainda é possível conectar digitando o ID.",
+    "connect": "Conectar",
+    "connectTo": "Conectar a {{name}}",
+    "pageInfo": "Página {{page}} de {{pages}} · {{total}} computadores",
+    "prev": "Anterior",
+    "next": "Próxima",
+    "dashboardTitle": "Atender um computador",
+    "dashboardHint": "Abra a lista de computadores que você pode acessar."
   }
 }
