@@ -74,6 +74,9 @@ type Config struct {
 	SMTP       SMTPConfig       `yaml:"smtp"`
 	Webhook    WebhookConfig    `yaml:"webhook"`
 	Federation FederationConfig `yaml:"federation"`
+	// GLPI signs technicians in with their GLPI user name and password
+	// (internal/glpiauth): see GLPIConfig.
+	GLPI GLPIConfig `yaml:"glpi"`
 	// WebClient configures the browser remote desktop client (/connect).
 	WebClient WebClientConfig `yaml:"webclient"`
 	// ClientDownloads configures the "Install client" page.
@@ -150,6 +153,20 @@ const MinFederationTokenLen = 16
 
 // FederationConfig controls panel federation (Server -> Federation). Off by
 // default: when off, /api/v1/federation/* is not served and no peer is synced.
+// GLPIConfig checks panel and client logins against a GLPI's REST API
+// (initSession with the typed user name and password). Empty URL: off.
+type GLPIConfig struct {
+	// URL is the GLPI base URL (the folder that holds apirest.php), e.g.
+	// https://central.example.com. The panel must reach it from an address
+	// GLPI's API client accepts (usually 127.0.0.1, without an app token).
+	URL string `yaml:"url"`
+	// AppToken is the API client's App-Token, when the client requires one.
+	AppToken Secret `yaml:"app_token"`
+	// UserGroup is the name of the panel user group new GLPI users join
+	// (optional; it must exist).
+	UserGroup string `yaml:"user_group"`
+}
+
 type FederationConfig struct {
 	// Enabled serves /api/v1/federation/{health,relays} to peer panels and
 	// runs the peer sync loop.
@@ -579,6 +596,9 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_CLIENTS_SYSINFO_PRESETS", boolean(&c.Clients.SysinfoPresets)},
 		{"RDPANEL_FEDERATION_ENABLED", boolean(&c.Federation.Enabled)},
 		{"RDPANEL_FEDERATION_TOKEN", sec(&c.Federation.Token)},
+		{"RDPANEL_GLPI_URL", str(&c.GLPI.URL)},
+		{"RDPANEL_GLPI_APP_TOKEN", sec(&c.GLPI.AppToken)},
+		{"RDPANEL_GLPI_USER_GROUP", str(&c.GLPI.UserGroup)},
 	}
 }
 
@@ -813,6 +833,12 @@ func (c *Config) Validate() error {
 		if tok := c.Federation.Token.Reveal(); strings.TrimSpace(tok) != tok || len(tok) < MinFederationTokenLen {
 			add("federation.token (RDPANEL_FEDERATION_TOKEN) must be at least %d characters without surrounding spaces when federation is enabled",
 				MinFederationTokenLen)
+		}
+	}
+	if c.GLPI.URL != "" {
+		u, err := url.Parse(c.GLPI.URL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+			add("glpi.url (RDPANEL_GLPI_URL) %q: must be an http or https URL without query", c.GLPI.URL)
 		}
 	}
 	for i, ws := range c.WebClient.Servers {

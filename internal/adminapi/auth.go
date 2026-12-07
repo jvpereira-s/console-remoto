@@ -227,10 +227,21 @@ func (c *authCore) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// users: a local account (is_ldap = 0) is never authenticated, or linked,
 	// through LDAP.
 	tryLDAP := func() bool {
-		if c.d.LDAP == nil || (user != nil && !user.IsLDAP) {
+		if user != nil && !user.IsLDAP {
 			return false
 		}
-		ldapUser, err := c.d.LDAP.Authenticate(ctx, req.Username, req.Password)
+		var dir interface {
+			Authenticate(ctx context.Context, username, password string) (*store.User, error)
+		}
+		switch {
+		case c.d.Directory != nil:
+			dir = c.d.Directory
+		case c.d.LDAP != nil:
+			dir = c.d.LDAP
+		default:
+			return false
+		}
+		ldapUser, err := dir.Authenticate(ctx, req.Username, req.Password)
 		if err != nil {
 			return false
 		}

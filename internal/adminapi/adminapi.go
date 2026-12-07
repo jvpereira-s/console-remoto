@@ -55,6 +55,11 @@ type Deps struct {
 
 	// LDAP manages directory synchronization and corporate authentication (nil: disabled).
 	LDAP *ldap.Service
+	// Directory, when set, checks passwords at login in place of LDAP alone
+	// (internal/glpiauth.Chain: GLPI, then LDAP).
+	Directory interface {
+		Authenticate(ctx context.Context, username, password string) (*store.User, error)
+	}
 	// WebSessions issues web client session ids bound to panel users (nil: none).
 	WebSessions *websessions.Registry
 	// OIDC runs provider flows (nil disables OIDC login/linking).

@@ -27,6 +27,7 @@ import (
 	"github.com/bropines/rdpanel/internal/events"
 	"github.com/bropines/rdpanel/internal/federation"
 	"github.com/bropines/rdpanel/internal/httpx"
+	"github.com/bropines/rdpanel/internal/glpiauth"
 	"github.com/bropines/rdpanel/internal/ldap"
 	"github.com/bropines/rdpanel/internal/logs"
 	"github.com/bropines/rdpanel/internal/mailauth"
@@ -87,6 +88,9 @@ type App struct {
 	Mail *mailauth.Service
 	// LDAP manages directory synchronization and corporate authentication (internal/ldap).
 	LDAP *ldap.Service
+	// Directory checks passwords outside the panel: GLPI (RDPANEL_GLPI_URL)
+	// first, then LDAP (internal/glpiauth.Chain).
+	Directory glpiauth.Chain
 	// Webhook dispatches alerts for critical events (internal/webhook).
 	Webhook *webhook.Service
 	// StartedAt is when New ran (About page uptime).
@@ -141,6 +145,10 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	a.TOTP = adminapi.NewTOTPService(a.Store, a.AEAD)
 	a.Mail = mailauth.New(mailauth.Options{Store: a.Store, AEAD: a.AEAD, Config: cfg, Log: log.With("component", "mail")})
 	a.LDAP = ldap.NewService(a.Store, a.AEAD, log.With("component", "ldap"))
+	a.Directory = glpiauth.Chain{Store: a.Store, LDAP: a.LDAP, GLPI: glpiauth.New(glpiauth.Options{
+		Store: a.Store, URL: cfg.GLPI.URL, AppToken: cfg.GLPI.AppToken.Reveal(), UserGroup: cfg.GLPI.UserGroup,
+		Log: log.With("component", "glpi"),
+	})}
 	a.Registry = prometheus.NewRegistry()
 	a.Registry.MustRegister(
 		collectors.NewGoCollector(),
