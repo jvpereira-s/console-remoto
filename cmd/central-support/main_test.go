@@ -18,7 +18,11 @@ func TestRunDryRunApplyRerun(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "rdpanel.db")
-	st := store.New(dbtest.OpenSQLite(t, dbPath))
+	d := dbtest.OpenSQLite(t, dbPath)
+	if _, err := d.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	st := store.New(d)
 	if err := st.Users.Create(ctx, &store.User{Username: "admin", Role: store.RoleAdmin}); err != nil {
 		t.Fatal(err)
 	}
