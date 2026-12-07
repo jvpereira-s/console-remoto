@@ -25,6 +25,7 @@ import (
 	"github.com/bropines/rdpanel/internal/hbbs/hbbstest"
 	"github.com/bropines/rdpanel/internal/hbbs/presence"
 	"github.com/bropines/rdpanel/internal/hbbs/reconcile"
+	"github.com/bropines/rdpanel/internal/glpiauth"
 	"github.com/bropines/rdpanel/internal/ldap"
 	"github.com/bropines/rdpanel/internal/logs"
 	"github.com/bropines/rdpanel/internal/store"
@@ -76,6 +77,8 @@ type b2opts struct {
 	// federation enables the federation service (Store is filled in with
 	// the env's database and AEAD).
 	federation *federation.Config
+	// glpiURL turns on GLPI login (internal/glpiauth) against that server.
+	glpiURL string
 }
 
 const testPassword = "correct horse battery"
@@ -97,6 +100,10 @@ func newB2Env(t *testing.T, o b2opts) *b2env {
 		ConsoleLimit: o.consoleLimit, Schema: d, Updates: o.updates, Clients: o.clients, StartedAt: clk.t.Add(-90 * time.Minute),
 		Logs: o.logs, LogCapture: o.logCapture, LogSources: []string{"hbbs", "hbbr", "panel"},
 		LDAP: ldap.NewService(st, aead, log)}
+	if o.glpiURL != "" {
+		deps.Directory = glpiauth.Chain{Store: st, LDAP: deps.LDAP,
+			GLPI: glpiauth.New(glpiauth.Options{Store: st, URL: o.glpiURL, Log: log})}
+	}
 	if o.federation != nil {
 		fc := *o.federation
 		fc.Store = &federation.Store{DB: d, AEAD: aead}
