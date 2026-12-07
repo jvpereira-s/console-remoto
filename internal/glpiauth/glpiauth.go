@@ -55,6 +55,8 @@ type Options struct {
 	AppToken string
 	// UserGroup names the panel user group new users join ("" = none).
 	UserGroup string
+	// Profiles, when not empty, are the only GLPI profile names allowed.
+	Profiles []string
 	// HTTP is the client used to reach GLPI (default: 15 s timeout).
 	HTTP *http.Client
 	Log  *slog.Logger
@@ -66,6 +68,7 @@ type Service struct {
 	api       string
 	appToken  string
 	userGroup string
+	profiles  []string
 	http      *http.Client
 	log       *slog.Logger
 }
@@ -92,6 +95,7 @@ func New(opts Options) *Service {
 		api:       strings.TrimRight(strings.TrimSpace(opts.URL), "/") + "/apirest.php",
 		appToken:  opts.AppToken,
 		userGroup: strings.TrimSpace(opts.UserGroup),
+		profiles:  opts.Profiles,
 		http:      h,
 		log:       log,
 	}
@@ -171,7 +175,7 @@ func (s *Service) Check(ctx context.Context, username, password string) (*Identi
 	if err != nil || glpiID <= 0 || full.Session.Name == "" {
 		return nil, fmt.Errorf("%w: getFullSession without user", ErrUnavailable)
 	}
-	if full.Session.ActiveProfile.Interface != "central" {
+	if full.Session.ActiveProfile.Interface != "central" || !s.profileAllowed(full.Session.ActiveProfile.Name) {
 		s.log.InfoContext(ctx, "glpi login refused: not a technician profile",
 			"glpi_id", glpiID, "profile", full.Session.ActiveProfile.Name)
 		return nil, ErrNotTechnician
@@ -182,6 +186,19 @@ func (s *Service) Check(ctx context.Context, username, password string) (*Identi
 	}
 	return &Identity{ID: glpiID, Login: full.Session.Name, DisplayName: display,
 		Profile: full.Session.ActiveProfile.Name}, nil
+}
+
+// profileAllowed reports whether the GLPI profile may sign in.
+func (s *Service) profileAllowed(name string) bool {
+	if len(s.profiles) == 0 {
+		return true
+	}
+	for _, p := range s.profiles {
+		if strings.EqualFold(strings.TrimSpace(name), p) {
+			return true
+		}
+	}
+	return false
 }
 
 // parseID accepts glpiID as a JSON number or string (GLPI versions differ).

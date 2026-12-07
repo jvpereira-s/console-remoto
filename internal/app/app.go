@@ -146,7 +146,7 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	a.Mail = mailauth.New(mailauth.Options{Store: a.Store, AEAD: a.AEAD, Config: cfg, Log: log.With("component", "mail")})
 	a.LDAP = ldap.NewService(a.Store, a.AEAD, log.With("component", "ldap"))
 	a.Directory = glpiauth.Chain{Store: a.Store, LDAP: a.LDAP, GLPI: glpiauth.New(glpiauth.Options{
-		Store: a.Store, URL: cfg.GLPI.URL, AppToken: cfg.GLPI.AppToken.Reveal(), UserGroup: cfg.GLPI.UserGroup,
+		Store: a.Store, URL: cfg.GLPI.URL, AppToken: cfg.GLPI.AppToken.Reveal(), UserGroup: cfg.GLPI.UserGroup, Profiles: cfg.GLPI.Profiles,
 		Log: log.With("component", "glpi"),
 	})}
 	a.Registry = prometheus.NewRegistry()

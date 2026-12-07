@@ -165,6 +165,10 @@ type GLPIConfig struct {
 	// UserGroup is the name of the panel user group new GLPI users join
 	// (optional; it must exist).
 	UserGroup string `yaml:"user_group"`
+	// Profiles, when set, are the only GLPI profile names (the user's
+	// default profile, comma-separated in RDPANEL_GLPI_PROFILES) allowed to
+	// sign in. Empty: any profile with the standard ("central") interface.
+	Profiles []string `yaml:"profiles"`
 }
 
 type FederationConfig struct {
@@ -599,6 +603,15 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_GLPI_URL", str(&c.GLPI.URL)},
 		{"RDPANEL_GLPI_APP_TOKEN", sec(&c.GLPI.AppToken)},
 		{"RDPANEL_GLPI_USER_GROUP", str(&c.GLPI.UserGroup)},
+		{"RDPANEL_GLPI_PROFILES", func(v string) error {
+			c.GLPI.Profiles = nil
+			for _, p := range strings.Split(v, ",") {
+				if p = strings.TrimSpace(p); p != "" {
+					c.GLPI.Profiles = append(c.GLPI.Profiles, p)
+				}
+			}
+			return nil
+		}},
 	}
 }
 

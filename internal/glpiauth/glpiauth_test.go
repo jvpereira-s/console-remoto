@@ -157,7 +157,16 @@ func TestRefusals(t *testing.T) {
 	if _, err := svc.Authenticate(ctx, "amaury", "senha-do-glpi"); !errors.Is(err, ErrUnavailable) {
 		t.Errorf("GLPI down: %v", err)
 	}
-	if n, _ := st.Users.Count(ctx); n != 1 {
+	f.status = 0
+	// Only the listed profiles: "Technician" (jair) is refused, the other passes.
+	svc.profiles = []string{"Central - Atendimento"}
+	if _, err := svc.Authenticate(ctx, "jair", "outra-senha"); !errors.Is(err, ErrNotTechnician) {
+		t.Errorf("profile not listed: %v", err)
+	}
+	if _, err := svc.Authenticate(ctx, "amaury", "senha-do-glpi"); err != nil {
+		t.Errorf("listed profile: %v", err)
+	}
+	if n, _ := st.Users.Count(ctx); n != 2 {
 		t.Errorf("refused logins must not create users (count=%d)", n)
 	}
 }
