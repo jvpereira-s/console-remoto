@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
 import { useDebounced } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { EmpresaSimbolo } from "@/components/EmpresaSimbolo";
 import { openWebClient, webClientHome } from "@/pages/webclient/connectIntent";
 
 export const SUPPORT_PAGE_SIZE = 25;
@@ -137,7 +138,7 @@ export function SupportPage() {
                       <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                         <Mono>{d.rustdesk_id}</Mono>
                         {d.alias && d.hostname && d.hostname !== d.alias && <span>{d.hostname}</span>}
-                        <span>· {d.device_group?.name ?? t("support.noCompany")}</span>
+                        <span className="inline-flex items-center gap-1">· <EmpresaSimbolo grupo={d.device_group?.name} className="h-3.5 w-3.5" />{d.device_group?.name ?? t("support.noCompany")}</span>
                       </p>
                     </div>
                     <Button

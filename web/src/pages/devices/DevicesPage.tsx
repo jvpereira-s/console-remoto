@@ -25,6 +25,7 @@ import { useTableSearch } from "@/lib/use-table";
 import { DeviceDrawer, deviceName, OsIcon } from "@/pages/devices/DeviceDrawer";
 import { DeviceBulkDialog } from "@/pages/devices/dialogs";
 import { Monitor } from "lucide-react";
+import { GrupoComSimbolo } from "@/components/EmpresaSimbolo";
 
 const FILTER_KEYS = ["online", "owner", "device_group", "os", "version", "seen"] as const;
 const SEEN_HOURS: Record<string, number> = { "24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90 };
@@ -160,7 +161,8 @@ function DevicesView({ my }: { my: boolean }) {
         header: t("devices.group"),
         enableSorting: false,
         meta: { label: t("devices.group"), defaultHidden: my } satisfies ColumnMeta,
-        cell: ({ row: { original: d } }) => d.device_group?.name ?? <span className="text-muted-foreground">—</span>,
+        cell: ({ row: { original: d } }) =>
+          d.device_group?.name ? <GrupoComSimbolo nome={d.device_group.name} /> : <span className="text-muted-foreground">—</span>,
       },
       {
         id: "strategy",
