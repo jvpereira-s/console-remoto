@@ -27,7 +27,7 @@ export type AuthProvider = Schemas["LoginProvider"];
 export type MfaMethod = NonNullable<LoginResponse["mfa_methods"]>[number];
 export type LoginResult = { kind: "ok"; me: Me } | { kind: "mfa"; methods?: MfaMethod[]; emailHint?: string };
 export type AuthOptions = Schemas["AuthOptions"];
-export type LoginOptions = { providers: AuthProvider[]; passkey: boolean };
+export type LoginOptions = { providers: AuthProvider[]; passkey: boolean; glpiBridge: boolean };
 export type PasskeyCeremony = Schemas["PasskeyCeremony"];
 
 /** Maps a login/MFA response to the next UI step. */
@@ -70,14 +70,17 @@ export function authApi(client: ApiClient = api) {
     forgotPassword: (login: string) => client.request<unknown>("/auth/password/forgot", { method: "POST", body: { login } }),
     resetPassword: (token: string, newPassword: string) =>
       client.request<void>("/auth/password/reset", { method: "POST", body: { token, new_password: newPassword } }),
-    logout: () => client.request<void>("/auth/logout", { method: "POST" }),
+    logout: () => client.request<{ saida?: string } | undefined>("/auth/logout", { method: "POST" }),
+    startBridge: () => client.request<{ url: string }>("/auth/ponte/iniciar", { method: "POST", body: {} }),
+    exchangeBridge: async (codigo: string): Promise<LoginResult> =>
+      loginResult(await client.request<LoginResponse>("/auth/ponte/trocar", { method: "POST", body: { codigo } })),
     me: () => client.request<Me>("/auth/me"),
     providers: async (): Promise<AuthProvider[]> =>
       (await client.request<{ items: AuthProvider[] }>("/auth/providers")).items ?? [],
     /** Login page options: provider buttons and whether passkey sign-in is offered. */
     loginOptions: async (): Promise<LoginOptions> => {
-      const r = await client.request<{ items: AuthProvider[]; passkey?: boolean }>("/auth/providers");
-      return { providers: r.items ?? [], passkey: !!r.passkey };
+      const r = await client.request<{ items: AuthProvider[]; passkey?: boolean; glpi_bridge?: boolean }>("/auth/providers");
+      return { providers: r.items ?? [], passkey: !!r.passkey, glpiBridge: !!r.glpi_bridge };
     },
     /** Starts a panel OIDC login; resolves to the IdP URL to navigate to. */
     oidcStart: async (slug: string, next?: string): Promise<string> =>

@@ -161,7 +161,9 @@ type GLPIConfig struct {
 	// GLPI's API client accepts (usually 127.0.0.1, without an app token).
 	URL string `yaml:"url"`
 	// AppToken is the API client's App-Token, when the client requires one.
-	AppToken Secret `yaml:"app_token"`
+	AppToken     Secret `yaml:"app_token"`
+	BridgeSecret Secret `yaml:"bridge_secret"`
+	BridgeCookie string `yaml:"bridge_cookie"`
 	// UserGroup is the name of the panel user group new GLPI users join
 	// (optional; it must exist).
 	UserGroup string `yaml:"user_group"`
@@ -602,6 +604,8 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_FEDERATION_TOKEN", sec(&c.Federation.Token)},
 		{"RDPANEL_GLPI_URL", str(&c.GLPI.URL)},
 		{"RDPANEL_GLPI_APP_TOKEN", sec(&c.GLPI.AppToken)},
+		{"RDPANEL_GLPI_BRIDGE_SECRET", sec(&c.GLPI.BridgeSecret)},
+		{"RDPANEL_GLPI_BRIDGE_COOKIE", str(&c.GLPI.BridgeCookie)},
 		{"RDPANEL_GLPI_USER_GROUP", str(&c.GLPI.UserGroup)},
 		{"RDPANEL_GLPI_PROFILES", func(v string) error {
 			c.GLPI.Profiles = nil

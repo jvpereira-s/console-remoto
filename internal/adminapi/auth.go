@@ -135,6 +135,8 @@ func (c *authCore) me(ctx context.Context, user *store.User, csrf string) (meDTO
 func (c *authCore) registerAuth(r chi.Router) {
 	r.Get("/auth/csrf", c.handleCSRF)
 	r.Post("/auth/login", c.handleLogin)
+	r.Post("/auth/ponte/iniciar", c.handleGLPIStart)
+	r.Post("/auth/ponte/trocar", c.handleGLPIExchange)
 	r.Post("/auth/mfa", c.handleMFA)
 	r.Post("/auth/mfa/passkey/begin", c.handlePasskeyMFABegin)
 	r.Post("/auth/mfa/passkey/finish", c.handlePasskeyMFAFinish)
@@ -161,7 +163,7 @@ func (c *authCore) handleCSRF(w http.ResponseWriter, r *http.Request) {
 	tok := csrfFromRequest(r)
 	if tok == "" {
 		var err error
-		if tok, err = setCSRFCookie(w, c.sess.secure); err != nil {
+		if tok, err = c.sess.setCSRFCookie(w); err != nil {
 			internalError(w)
 			return
 		}
@@ -432,7 +434,8 @@ func (c *authCore) handleMFA(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		auth.ReleaseSecondFactor(c.limiter, s.User.ID)
-		c.completeLogin(w, r, s.User, loginlog.MethodPassword, metrics.MethodEmail, ipKey, uKey)
+		r = withBridgeBinding(r, s.Token.GLPIBinding)
+		c.completeLogin(w, r, s.User, bridgeMFAMethod(r, loginlog.MethodPassword), metrics.MethodEmail, ipKey, uKey)
 		return
 	}
 	valid, err := c.totp.verify(ctx, s.User.ID, req.Code)
@@ -449,13 +452,26 @@ func (c *authCore) handleMFA(w http.ResponseWriter, r *http.Request) {
 	}
 	// sess.create revokes the pending session (rotation).
 	auth.ReleaseSecondFactor(c.limiter, s.User.ID)
-	c.completeLogin(w, r, s.User, loginlog.MethodPassword, metrics.MethodTOTP, ipKey, uKey)
+	r = withBridgeBinding(r, s.Token.GLPIBinding)
+	c.completeLogin(w, r, s.User, bridgeMFAMethod(r, loginlog.MethodPassword), metrics.MethodTOTP, ipKey, uKey)
 }
 
 func (c *authCore) handleLogout(w http.ResponseWriter, r *http.Request) {
+	s := CurrentSession(r.Context())
+	destination := ""
+	if c.d.GLPIBridge != nil {
+		destination = "/login?ponteLocal=1"
+		if s != nil && s.Token.GLPIBinding != "" && c.d.GLPIBridge.Logout(r, s.Token.GLPIBinding) == nil {
+			destination = "/front/logout.php"
+		}
+	}
 	c.sess.revokePresented(r.Context(), r, "logout")
 	c.sess.clearCookies(w)
-	w.WriteHeader(http.StatusNoContent)
+	if destination == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"saida": destination})
 }
 
 func (c *authCore) handleMe(w http.ResponseWriter, r *http.Request) {
@@ -463,7 +479,7 @@ func (c *authCore) handleMe(w http.ResponseWriter, r *http.Request) {
 	csrf := csrfFromRequest(r)
 	if csrf == "" && s.APIToken == nil {
 		var err error
-		if csrf, err = setCSRFCookie(w, c.sess.secure); err != nil {
+		if csrf, err = c.sess.setCSRFCookie(w); err != nil {
 			internalError(w)
 			return
 		}
@@ -489,8 +505,9 @@ type providerOptionDTO struct {
 // loginOptionsDTO is the /auth/providers body: provider buttons plus whether
 // "Sign in with a passkey" is offered.
 type loginOptionsDTO struct {
-	Items   []providerOptionDTO `json:"items"`
-	Passkey bool                `json:"passkey"`
+	Items      []providerOptionDTO `json:"items"`
+	Passkey    bool                `json:"passkey"`
+	GLPIBridge bool                `json:"glpi_bridge,omitempty"`
 }
 
 // handleProviders lists enabled providers for the login page buttons.
@@ -512,7 +529,7 @@ func (c *authCore) handleProviders(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: c.pk.available()})
+	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: c.pk.available(), GLPIBridge: c.d.GLPIBridge != nil})
 }
 
 type oidcStartRequest struct {

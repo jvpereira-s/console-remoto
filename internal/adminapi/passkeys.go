@@ -468,7 +468,8 @@ func (c *authCore) handlePasskeyMFAFinish(w http.ResponseWriter, r *http.Request
 		return
 	}
 	// sess.create revokes the pending session (rotation).
-	c.completeLogin(w, r, s.User, loginlog.MethodPasskey, metrics.MethodPasskey, ipKey, uKey)
+	r = withBridgeBinding(r, s.Token.GLPIBinding)
+	c.completeLogin(w, r, s.User, bridgeMFAMethod(r, loginlog.MethodPasskey), metrics.MethodPasskey, ipKey, uKey)
 }
 
 // mfaMethods lists the second factors a pending login can use.

@@ -90,7 +90,8 @@ type App struct {
 	LDAP *ldap.Service
 	// Directory checks passwords outside the panel: GLPI (RDPANEL_GLPI_URL)
 	// first, then LDAP (internal/glpiauth.Chain).
-	Directory glpiauth.Chain
+	Directory  glpiauth.Chain
+	GLPIBridge *glpiauth.Bridge
 	// Webhook dispatches alerts for critical events (internal/webhook).
 	Webhook *webhook.Service
 	// StartedAt is when New ran (About page uptime).
@@ -149,6 +150,7 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 		Store: a.Store, URL: cfg.GLPI.URL, AppToken: cfg.GLPI.AppToken.Reveal(), UserGroup: cfg.GLPI.UserGroup, Profiles: cfg.GLPI.Profiles,
 		Log: log.With("component", "glpi"),
 	})}
+	a.GLPIBridge = glpiauth.NewBridge(a.Directory.GLPI, cfg.GLPI.URL, cfg.GLPI.BridgeSecret.Reveal(), cfg.GLPI.BridgeCookie)
 	a.Registry = prometheus.NewRegistry()
 	a.Registry.MustRegister(
 		collectors.NewGoCollector(),

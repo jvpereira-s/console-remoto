@@ -130,9 +130,14 @@ function UserMenu() {
   const navigate = useNavigate();
   const logout = useMutation({
     mutationFn: () => auth.logout(),
-    onSettled: () => {
+    onSuccess: (result) => {
+      if (result?.saida === "/front/logout.php") window.location.replace(result.saida);
+    },
+    onSettled: (result) => {
       qc.clear();
-      void navigate({ to: "/login" });
+      if (result?.saida !== "/front/logout.php") {
+        void navigate({ to: "/login", search: { ponteLocal: result?.saida === "/login?ponteLocal=1" ? true : undefined } });
+      }
     },
   });
   const name = displayName(me);

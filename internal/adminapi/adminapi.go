@@ -9,6 +9,7 @@ package adminapi
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -59,6 +60,11 @@ type Deps struct {
 	// (internal/glpiauth.Chain: GLPI, then LDAP).
 	Directory interface {
 		Authenticate(ctx context.Context, username, password string) (*store.User, error)
+	}
+	GLPIBridge interface {
+		Exchange(*http.Request, string, string) (*store.User, string, error)
+		Validate(*http.Request, string) error
+		Logout(*http.Request, string) error
 	}
 	// WebSessions issues web client session ids bound to panel users (nil: none).
 	WebSessions *websessions.Registry

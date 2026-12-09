@@ -5,11 +5,14 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/bropines/rdpanel/internal/auth"
 	"github.com/bropines/rdpanel/internal/crypto"
+	"github.com/bropines/rdpanel/internal/glpiauth"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/store"
 )
@@ -133,9 +136,10 @@ type sessions struct {
 	totp *TOTPService
 	// idle/absolute are the configured defaults; the auth.session_idle_hours
 	// and auth.session_absolute_days settings override them (lifetimes).
-	idle     time.Duration
-	absolute time.Duration
-	secure   bool
+	idle       time.Duration
+	absolute   time.Duration
+	secure     bool
+	cookiePath string
 
 	mu       sync.Mutex
 	cachedAt time.Time
@@ -177,7 +181,7 @@ func (m *sessions) idleTimeout(ctx context.Context) time.Duration {
 }
 
 func newSessions(d Deps, totp *TOTPService) *sessions {
-	m := &sessions{d: d, totp: totp, idle: 12 * time.Hour, absolute: 7 * 24 * time.Hour}
+	m := &sessions{d: d, totp: totp, idle: 12 * time.Hour, absolute: 7 * 24 * time.Hour, cookiePath: "/"}
 	if d.Config != nil {
 		if d.Config.Auth.SessionIdle > 0 {
 			m.idle = d.Config.Auth.SessionIdle
@@ -186,6 +190,9 @@ func newSessions(d Deps, totp *TOTPService) *sessions {
 			m.absolute = d.Config.Auth.SessionAbsolute
 		}
 		m.secure = d.Config.AdminHTTPS()
+		if u, err := url.Parse(d.Config.AdminURL); d.GLPIBridge != nil && err == nil && strings.Trim(u.Path, "/") != "" {
+			m.cookiePath = strings.TrimRight(u.Path, "/") + "/"
+		}
 	}
 	return m
 }
@@ -209,13 +216,15 @@ func (m *sessions) create(ctx context.Context, w http.ResponseWriter, r *http.Re
 	absAt := now.Add(abs)
 	row := &store.AuthToken{UserID: user.ID, Kind: store.TokenWeb, TokenSHA256: tok.Hash,
 		ExpiresAt: now.Add(idle), AbsoluteExpiresAt: &absAt, MFAPending: mfaPending,
-		IP: httpx.ClientIPString(r), UserAgent: clipStr(r.UserAgent(), 512), LastUsedAt: &now}
+		GLPIBinding: bridgeBinding(ctx),
+		IP:          httpx.ClientIPString(r), UserAgent: clipStr(r.UserAgent(), 512), LastUsedAt: &now}
 	if err := m.d.Store.AuthTokens.Create(ctx, row); err != nil {
 		return nil, "", err
 	}
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: tok.Plain, Path: "/", Expires: absAt,
+	m.expireLegacyCookie(w, SessionCookie, true)
+	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: tok.Plain, Path: m.cookiePath, Expires: absAt,
 		MaxAge: int(abs / time.Second), HttpOnly: true, Secure: m.secure, SameSite: http.SameSiteLaxMode})
-	csrf, err := setCSRFCookie(w, m.secure)
+	csrf, err := m.setCSRFCookie(w)
 	if err != nil {
 		return nil, "", err
 	}
@@ -238,8 +247,18 @@ func (m *sessions) revokePresented(ctx context.Context, r *http.Request, reason 
 }
 
 func (m *sessions) clearCookies(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: "", Path: "/", MaxAge: -1,
-		HttpOnly: true, Secure: m.secure, SameSite: http.SameSiteLaxMode})
+	for _, name := range []string{SessionCookie, CSRFCookie} {
+		m.expireLegacyCookie(w, name, name == SessionCookie)
+		http.SetCookie(w, &http.Cookie{Name: name, Path: m.cookiePath, MaxAge: -1,
+			HttpOnly: name == SessionCookie, Secure: m.secure, SameSite: http.SameSiteLaxMode})
+	}
+}
+
+func (m *sessions) expireLegacyCookie(w http.ResponseWriter, name string, httpOnly bool) {
+	if m.cookiePath != "/" {
+		http.SetCookie(w, &http.Cookie{Name: name, Path: "/", MaxAge: -1,
+			HttpOnly: httpOnly, Secure: m.secure, SameSite: http.SameSiteLaxMode})
+	}
 }
 
 // mustEnroll reports whether policy forces user to enrol TOTP.
@@ -272,7 +291,7 @@ func (m *sessions) load(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		info, err := m.lookup(ctx, c.Value)
+		info, err := m.lookup(r, c.Value)
 		if err != nil {
 			if !errors.Is(err, store.ErrNotFound) {
 				m.d.Log.ErrorContext(ctx, "session lookup", slog.Any("err", err))
@@ -286,10 +305,22 @@ func (m *sessions) load(next http.Handler) http.Handler {
 	})
 }
 
-func (m *sessions) lookup(ctx context.Context, plain string) (*SessionInfo, error) {
+func (m *sessions) lookup(r *http.Request, plain string) (*SessionInfo, error) {
+	ctx := r.Context()
 	t, err := m.d.Store.AuthTokens.GetActive(ctx, store.TokenWeb, crypto.HashToken(plain))
 	if err != nil {
 		return nil, err
+	}
+	if t.GLPIBinding != "" {
+		if m.d.GLPIBridge == nil {
+			return nil, store.ErrNotFound
+		}
+		if err = m.d.GLPIBridge.Validate(r, t.GLPIBinding); err != nil {
+			if errors.Is(err, glpiauth.ErrBridgeSession) {
+				_ = m.d.Store.AuthTokens.Revoke(ctx, t.ID, "glpi session ended")
+			}
+			return nil, store.ErrNotFound
+		}
 	}
 	user, err := m.d.Store.Users.GetByID(ctx, t.UserID)
 	if err != nil {

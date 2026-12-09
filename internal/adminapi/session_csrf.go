@@ -24,13 +24,14 @@ func validCSRFFormat(s string) bool {
 }
 
 // setCSRFCookie issues a fresh CSRF token cookie (readable by the SPA).
-func setCSRFCookie(w http.ResponseWriter, secure bool) (string, error) {
+func (m *sessions) setCSRFCookie(w http.ResponseWriter) (string, error) {
 	tok, err := crypto.RandomToken(32)
 	if err != nil {
 		return "", err
 	}
-	http.SetCookie(w, &http.Cookie{Name: CSRFCookie, Value: tok, Path: "/", HttpOnly: false,
-		Secure: secure, SameSite: http.SameSiteLaxMode})
+	m.expireLegacyCookie(w, CSRFCookie, false)
+	http.SetCookie(w, &http.Cookie{Name: CSRFCookie, Value: tok, Path: m.cookiePath, HttpOnly: false,
+		Secure: m.secure, SameSite: http.SameSiteLaxMode})
 	return tok, nil
 }
 

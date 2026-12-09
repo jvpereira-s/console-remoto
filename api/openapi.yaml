@@ -168,6 +168,51 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/ponte/iniciar:
+    post:
+      tags: [auth]
+      operationId: startGlpiBridge
+      summary: Start GLPI sign-in and set the browser state cookie.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Native GLPI entry URL.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UrlResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /auth/ponte/trocar:
+    post:
+      tags: [auth]
+      operationId: exchangeGlpiBridge
+      summary: Exchange a single-use GLPI code for a console login or pending MFA.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo]
+              properties:
+                codigo: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        "200":
+          description: Logged in or second factor required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /auth/logout:
     post:
       tags: [auth]
@@ -176,6 +221,15 @@ paths:
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       responses:
+        "200":
+          description: Logged out with the GLPI bridge enabled. The destination is the native GLPI logout or the local login form.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saida]
+                properties:
+                  saida: { type: string }
         "204": { description: Logged out. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -317,6 +371,7 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/LoginProvider" } }
                   passkey: { type: boolean, description: '"Sign in with a passkey" is available (WebAuthn relying party configured).' }
+                  glpi_bridge: { type: boolean, description: GLPI single sign-on is enabled. }
   /auth/passkey/begin:
     post:
       tags: [auth]

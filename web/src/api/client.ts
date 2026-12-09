@@ -81,7 +81,7 @@ export interface ClientDeps {
 }
 
 /** Paths whose 401 is an expected answer (login flow), not an expired session. */
-const AUTH_FLOW = /^\/auth\/(login|mfa|me|csrf|providers)/;
+const AUTH_FLOW = /^\/auth\/(login|mfa|me|csrf|providers|ponte)/;
 
 type UnauthorizedHandler = () => void;
 let onUnauthorized: UnauthorizedHandler | undefined;

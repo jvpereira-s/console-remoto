@@ -42,9 +42,10 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  validateSearch: (s: Record<string, unknown>): { next?: string; error?: string; mfa?: true | "email" } => ({
+  validateSearch: (s: Record<string, unknown>): { next?: string; error?: string; mfa?: true | "email"; ponteLocal?: boolean } => ({
     next: typeof s.next === "string" ? s.next : undefined,
     error: typeof s.error === "string" ? s.error : undefined,
+    ponteLocal: s.ponteLocal === 1 || s.ponteLocal === "1" || s.ponteLocal === true ? true : undefined,
     // OIDC login of a user with TOTP lands on /login?mfa=1 with a pending session.
     // With an e-mailed code instead (no TOTP, e-mail 2FA): /login?mfa=email.
     mfa: s.mfa === "email" ? "email" : s.mfa === 1 || s.mfa === "1" || s.mfa === true ? true : undefined,

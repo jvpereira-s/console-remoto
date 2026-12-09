@@ -3,12 +3,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Fingerprint, KeyRound, Loader2, Mail } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { auth, meQueryKey, navigateExternal, type AuthProvider, type Me, type MfaMethod } from "@/api/auth";
+import { auth, meQueryKey, navigateExternal, type AuthProvider, type LoginResult, type Me, type MfaMethod } from "@/api/auth";
 import { dashboardApi } from "@/api/system";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { CentralNavigation } from "@/components/layout/CentralNavigation";
@@ -59,7 +59,9 @@ export function LoginPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const search = route.useSearch();
-  const next = safeNext(search.next);
+  const [bridgeNext, setBridgeNext] = useState<string>();
+  const next = bridgeNext ?? safeNext(search.next);
+  const bridgeAttempted = useRef(false);
   const [step, setStep] = useState<"password" | "mfa" | "forgot">(search.mfa ? "mfa" : "password");
   const [error, setError] = useState<string | null>(search.error ? oidcErrorKey(search.error) : null);
   // Second factors offered by /auth/login; unknown after an OIDC redirect
@@ -76,10 +78,10 @@ export function LoginPage() {
   const canPasskey = !!options.data?.passkey && passkeysSupported();
   const passkeyError = (err: unknown) => setError(webauthnErrorKey(err) ?? loginErrorKey(err));
 
-  const done = (me: Me) => {
+  const done = (me: Me, destination = next) => {
     qc.setQueryData(meQueryKey, me);
-    if (isServerPath(next)) navigateExternal(next);
-    else void navigate({ href: next, replace: true });
+    if (isServerPath(destination)) navigateExternal(destination);
+    else void navigate({ href: destination, replace: true });
   };
 
   const pwForm = useForm<z.infer<typeof passwordSchema>>({
@@ -88,21 +90,54 @@ export function LoginPage() {
   });
   const mfaForm = useForm<z.infer<typeof mfaSchema>>({ resolver: zodResolver(mfaSchema), defaultValues: { code: "" } });
 
+  const afterLogin = (res: LoginResult, destination = next) => {
+    setError(null);
+    if (res.kind === "mfa") {
+      setMfaMethods(res.methods);
+      setEmailHint(res.emailHint);
+      setNotice(null);
+      setStep("mfa");
+      return;
+    }
+    done(res.me, destination);
+  };
   const login = useMutation({
     mutationFn: auth.login,
-    onSuccess: (res) => {
-      setError(null);
-      if (res.kind === "mfa") {
-        setMfaMethods(res.methods);
-        setEmailHint(res.emailHint);
-        setNotice(null);
-        setStep("mfa");
-        return;
-      }
-      done(res.me);
+    onSuccess: (res) => afterLogin(res),
+    onError: (err) => setError(loginErrorKey(err)),
+  });
+  const { mutate: startBridge } = useMutation({
+    mutationFn: auth.startBridge,
+    onSuccess: ({ url }) => {
+      sessionStorage.setItem("central.ponte.console", next);
+      window.location.replace(url);
     },
     onError: (err) => setError(loginErrorKey(err)),
   });
+  const { mutate: exchangeBridge } = useMutation({
+    mutationFn: ({ code }: { code: string; destination: string }) => auth.exchangeBridge(code),
+    onSuccess: (res, { destination }) => afterLogin(res, destination),
+    onError: (err) => setError(loginErrorKey(err)),
+  });
+  useEffect(() => {
+    if (bridgeAttempted.current) return;
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    if (fragment.has("ponte")) {
+      bridgeAttempted.current = true;
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      const destination = safeNext(sessionStorage.getItem("central.ponte.console"));
+      sessionStorage.removeItem("central.ponte.console");
+      setBridgeNext(destination);
+      exchangeBridge({ code: fragment.get("ponte") ?? "", destination });
+    } else if (search.ponteLocal) {
+      const savedDestination = sessionStorage.getItem("central.ponte.console");
+      if (savedDestination) setBridgeNext(safeNext(savedDestination));
+      sessionStorage.removeItem("central.ponte.console");
+    } else if (options.data?.glpiBridge && !search.error && !search.mfa) {
+      bridgeAttempted.current = true;
+      startBridge();
+    }
+  }, [exchangeBridge, options.data?.glpiBridge, search.error, search.mfa, search.ponteLocal, startBridge]);
 
   const oidcStart = useMutation({
     mutationFn: (slug: string) => auth.oidcStart(slug, next),
@@ -112,7 +147,7 @@ export function LoginPage() {
 
   const mfa = useMutation({
     mutationFn: (code: string) => auth.mfa(code.replace(/\s/g, "")),
-    onSuccess: done,
+    onSuccess: (me) => done(me),
     onError: (err) => {
       setError(loginErrorKey(err));
       mfaForm.reset({ code: "" });
@@ -137,8 +172,8 @@ export function LoginPage() {
     onError: (err) => setError(loginErrorKey(err)),
   });
 
-  const passkeyLogin = useMutation({ mutationFn: () => auth.passkeyLogin(), onSuccess: done, onError: passkeyError });
-  const passkeyMfa = useMutation({ mutationFn: () => auth.passkeyMfa(), onSuccess: done, onError: passkeyError });
+  const passkeyLogin = useMutation({ mutationFn: () => auth.passkeyLogin(), onSuccess: (me) => done(me), onError: passkeyError });
+  const passkeyMfa = useMutation({ mutationFn: () => auth.passkeyMfa(), onSuccess: (me) => done(me), onError: passkeyError });
 
   const title = branding.data?.title || t("app.title");
   const oidc: AuthProvider[] = options.data?.providers ?? [];

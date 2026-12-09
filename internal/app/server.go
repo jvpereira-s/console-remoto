@@ -77,6 +77,9 @@ func (a *App) Handler() http.Handler {
 			Federation:    a.Federation,
 			Logs:          a.Logs, LogSources: a.logSources(), LogCapture: a.logCapture(),
 		}
+		if a.GLPIBridge != nil {
+			adminDeps.GLPIBridge = a.GLPIBridge
+		}
 		if a.Updates != nil {
 			adminDeps.Updates = a.Updates
 		}
