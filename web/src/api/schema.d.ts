@@ -5711,7 +5711,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Logged out. Follow this URL to clear the native GLPI browser cookies. */
+            /** @description Logged out with the GLPI bridge enabled. The destination is the native GLPI logout or the local login form. */
             200: {
                 headers: {
                     [name: string]: unknown;

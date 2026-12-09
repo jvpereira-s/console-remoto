@@ -31,6 +31,8 @@ Defaults are the binary's; the container image changes a few (for example
 | `RDPANEL_PUBLIC_URL` (`public_url`) | — | external base URL, e.g. `https://desk.example.com`; used for OIDC callbacks, enables HSTS when https |
 | `RDPANEL_ADMIN_URL` (`admin_url`) | = public URL | base URL of the panel (SPA + `/api/v1/*`) when it is served from another (e.g. internal) host |
 | `RDPANEL_DATA_DIR` (`data_dir`) | `/data` | data directory |
+| `RDPANEL_GLPI_BRIDGE_SECRET` (`glpi.bridge_secret`) | unset | Shared secret for native GLPI web login, 32 random bytes encoded as lowercase hex. |
+| `RDPANEL_GLPI_BRIDGE_COOKIE` (`glpi.bridge_cookie`) | unset | Exact name of the native GLPI session cookie. |
 | `RDPANEL_DB_TYPE` (`db_type`) | `sqlite` | database engine: `sqlite` (default) or `postgres` |
 | `RDPANEL_DB_PATH` (`db_path`) | `<data>/panel.db` | SQLite database file |
 | `RDPANEL_DATABASE_URL` (`database_url`) | — | PostgreSQL DSN (e.g. `postgres://user:pass@host:5432/rdpanel?sslmode=require`); a `postgres://`/`postgresql://` URL selects `db_type: postgres`. A secret: redacted by `rdpanel config print`. See [deploy.md → PostgreSQL](deploy.md#postgresql-database-optional) |
